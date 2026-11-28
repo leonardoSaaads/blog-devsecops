@@ -40,6 +40,7 @@ test.describe("mobile experience", () => {
       "/about",
       "/blog/linux-fundamentals",
       "/blog/dwdm-introduction",
+      "/blog/transceiver-to-vlan-1-xcvr-ptp-ettp",
     ];
     const overflowing: string[] = [];
     for (const path of paths) {

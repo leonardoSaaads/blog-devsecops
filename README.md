@@ -17,6 +17,7 @@ A technical blog designed like an **academic publication** — abstract, numbere
 - [Writing articles](#writing-articles)
 - [Editorial design](#editorial-design)
 - [Interactive figures](#interactive-figures)
+- [Series](#series)
 - [Generative art](#generative-art)
 - [Performance](#performance)
 - [Security](#security)
@@ -28,16 +29,16 @@ A technical blog designed like an **academic publication** — abstract, numbere
 
 ## Overview
 
-| Feature           | Description                                                                                                                                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reviewed articles | Schema-validated MDX (Zod); the build fails on invalid frontmatter                                                                                                                                                                    |
-| IEEE references   | Every article requires references; `<Cite id>` produces numbered citations and an IEEE-style reference list                                                                                                                           |
-| Editorial design  | Abstract, keywords and key takeaways per article; numbered figures, listings, definitions and equations; margin notes; glossary                                                                                                       |
-| In-text figures   | 3D optical fiber, DWDM grid, fiber bands, OSNR, Q/BER, constellations, OTN; Unix permissions, signals/PID 1 and the filesystem tree                                                                                                   |
-| Generative art    | Deterministic SVG per article (seed = slug) on the cover, the cards and the Open Graph image                                                                                                                                          |
-| Reading           | Scroll-spy table of contents, CSS reading progress, Ctrl+K search, area/tag filters, light/dark/system theme, "Cite this article"                                                                                                     |
-| SEO               | Per-page canonical, Open Graph and Twitter cards; generated OG images; JSON-LD (`BlogPosting`, `BreadcrumbList`, `WebSite`, `ProfilePage`/`Person`); sitemap, robots, RSS autodiscovery, `llms.txt`; thin keyword pages are `noindex` |
-| Quality           | Strict TypeScript, ESLint, Vitest, Playwright + axe (WCAG 2.2 AA) and CI on GitHub Actions                                                                                                                                            |
+| Feature           | Description                                                                                                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reviewed articles | Schema-validated MDX (Zod); the build fails on invalid frontmatter                                                                                                                                                                                                             |
+| IEEE references   | Every article requires references; `<Cite id>` produces numbered citations and an IEEE-style reference list                                                                                                                                                                    |
+| Editorial design  | Abstract, keywords and key takeaways per article; numbered figures, listings, definitions and equations; margin notes; glossary                                                                                                                                                |
+| In-text figures   | 3D optical fiber, DWDM grid, fiber bands, OSNR, Q/BER, constellations, OTN; 3D coherent QSFP-DD and dual-polarization field, DDM registers, coherent modes, PTP conditions, 64B/66B scrambler, PAM4 eye, Ethernet FCS; Unix permissions, signals/PID 1 and the filesystem tree |
+| Generative art    | Deterministic SVG per article (seed = slug) on the cover, the cards and the Open Graph image                                                                                                                                                                                   |
+| Reading           | Scroll-spy table of contents, CSS reading progress, Ctrl+K search, area/tag filters, light/dark/system theme, "Cite this article"                                                                                                                                              |
+| SEO               | Per-page canonical, Open Graph and Twitter cards; generated OG images; JSON-LD (`BlogPosting`, `BreadcrumbList`, `WebSite`, `ProfilePage`/`Person`); sitemap, robots, RSS autodiscovery, `llms.txt`; thin keyword pages are `noindex`                                          |
+| Quality           | Strict TypeScript, ESLint, Vitest, Playwright + axe (WCAG 2.2 AA) and CI on GitHub Actions                                                                                                                                                                                     |
 
 ## Stack
 
@@ -123,7 +124,7 @@ blog-devsecops/
 │   ├── components/
 │   │   ├── art/                    # CoverArt (<img> of the static SVG)
 │   │   ├── layout/                 # header, navigation, search (Ctrl+K), theme, footer
-│   │   ├── blog/                   # cards, filters, table of contents, references, citation, comments
+│   │   ├── blog/                   # cards, filters, table of contents, series navigation, references, citation, comments
 │   │   ├── mdx/                    # MDX map, Cite, callouts, figures, cards, sidenotes, terms, definitions
 │   │   ├── seo/                    # JSON-LD
 │   │   ├── ui/                     # generic components (page header)
@@ -131,8 +132,9 @@ blog-devsecops/
 │   ├── hooks/                      # theme, media queries, visibility, client-only values
 │   ├── lib/
 │   │   ├── art/                    # deterministic generative motifs and SVG/OG export
-│   │   ├── content/                # loading, schema, areas, MDX, IEEE references, reading time, projects, plugins
-│   │   ├── simulations/            # pure logic behind the figures (optics, fiber, permissions, signals, filesystem)
+│   │   ├── content/                # loading, schema, areas, series, MDX, IEEE references, reading time, projects, plugins
+│   │   ├── simulations/            # pure logic behind the figures (optics, fiber, coherent modes, DDM, PTP,
+│   │   │                           #   64B/66B PCS, PAM4, Ethernet/CRC-32, 3D field and module; permissions, signals, filesystem)
 │   │   ├── security/headers.ts     # CSP and security headers
 │   │   ├── hosting/                # Cloudflare _headers/_redirects and legacy redirects
 │   │   ├── images/                 # variant widths and the next/image loader
@@ -163,6 +165,9 @@ tags: ["kubernetes", "devsecops"] # lowercase kebab-case
 category: infrastructure # telecommunications | infrastructure | security | software
 art: lattice # spectrum | lattice | bits | network | ridgeline | radar | flamegraph | circuit | eye
 abstract: "A 120–900 character academic abstract, shown at the top of the article."
+series: # optional: membership in a series declared in src/lib/content/series.ts
+  id: transceiver-to-vlan
+  part: 1
 keyPoints: # 3 to 4 main takeaways
   - "The controller compares the desired state with the current one."
   - "A Service provides a stable address."
@@ -210,6 +215,7 @@ Text components: `Cite`, `Callout`, `Figure`, `Video`, `Tabs`/`Tab`, `Quiz`, `Si
 - **Cover** with the article art, area, serif title, standfirst and author; then the **Abstract** with keywords and metadata, and the **Key takeaways** as cards.
 - **Automatic numbering** via CSS counters: `Figure n.`, `Definition n.` and equations `(n)`, in order of appearance — no JavaScript.
 - **Margin notes** (`<Sidenote>`): float in the right column from 80rem up; inline on smaller screens.
+- **Equations**: display math scrolls horizontally when wider than the column, so a rehype plugin (`src/lib/content/plugins/rehype-focusable-math.ts`) makes every `.katex-display` keyboard-focusable (`tabindex="0"`, WCAG 2.1.1 — the same treatment Shiki gives code blocks).
 - **Inline glossary** (`<Term def>`): opens on hover, focus or tap and closes with Esc (WCAG 1.4.13).
 - Three-column layout on wide screens: table of contents on the left, text (≈42rem) and a margin for notes; interactive figures extend into the margin.
 
@@ -217,12 +223,17 @@ Text components: `Cite`, `Callout`, `Figure`, `Video`, `Tabs`/`Tab`, `Quiz`, `Si
 
 Each figure is a numbered MDX component (`InteractiveFigure`) placed in the flow of the text. The logic lives in `src/lib/simulations/` as pure, tested functions; the components in `src/components/figures/` only draw the state.
 
-| Figure                                                                                                                        | Article |
-| ----------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `Fiber3D`, `DwdmGridCalculator`, `FiberBandsChart`, `OsnrCalculator`, `QBerCalculator`, `ConstellationViewer`, `OtnHierarchy` | DWDM    |
-| `PermissionLab`, `SignalSimulator`, `FilesystemExplorer`                                                                      | Linux   |
+| Figure                                                                                                                                                                | Article                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `Fiber3D`, `DwdmGridCalculator`, `FiberBandsChart`, `OsnrCalculator`, `QBerCalculator`, `ConstellationViewer`, `OtnHierarchy`                                         | DWDM                         |
+| `PermissionLab`, `SignalSimulator`, `FilesystemExplorer`                                                                                                              | Linux                        |
+| `ObjectChain`, `Transceiver3D`, `DdmRegisterLab`, `CoherentModeExplorer`, `DualPolField3D`, `PtpConditionLab`, `PcsScramblerLab`, `EyeDiagramLab`, `EthernetFrameLab` | From Transceiver to VLAN (I) |
 
-The 3D model imports three.js dynamically when the figure scrolls into view, pauses off screen, does not capture page zoom and offers an SVG cross-section as a no-WebGL fallback.
+The 3D models (fiber, exploded QSFP-DD module, dual-polarization field) import three.js dynamically when the figure scrolls into view, pause off screen, do not capture page zoom and keep a non-WebGL fallback (SVG cross-section or a keyboard-accessible part list).
+
+## Series
+
+A series is declared once in `src/lib/content/series.ts` (title, description and every planned part, published or not) and each article joins it with `series: { id, part }` in its frontmatter. The schema rejects a part number the series does not declare. Articles in a series get a navigation block under the key takeaways (all parts, upcoming ones marked "in preparation"), a "next in the series" call to action at the end, a badge on their cards and `isPartOf: CreativeWorkSeries` + `position` in their JSON-LD.
 
 ## Generative art
 
@@ -246,6 +257,8 @@ Measured by simulating a new visitor (empty cache, 4× CPU slowdown, 4G network)
 | Console warnings/errors               | Deprecated API (`THREE.Clock`), unused CSS preload | none         |
 
 **Images:** a static export has no Next image optimizer; `scripts/optimize-images.mts` (sharp) generates WebP at 9 widths for every PNG/JPEG in `public/`, and the loader in `src/lib/images/` points `srcset` at them. A typical screenshot drops from hundreds of KB to tens of KB (e.g., 976 KB → 34 KB); the image marked as LCP uses `preload`.
+
+**Fonts:** `next/font` adjusts the fallback with `local("Times New Roman")`/`local(Arial)` only. Linux and ChromeOS lack those faces, so the unadjusted fallback reflowed the article hero when the web font arrived (CLS 0.055 under throttling). `globals.css` declares "Serif/Sans Metric Fallback" faces with the same overrides over the metric-compatible clones (Liberation, Tinos, Arimo); measured CLS dropped to ≈ 0.01.
 
 Other measures: each interactive figure's code loads only on the articles that use it (`next/dynamic`), Giscus downloads only when the reader reaches the comments, three.js only when the fiber scrolls into view, and the KaTeX CSS is global (avoids a wasted preload during prefetch).
 

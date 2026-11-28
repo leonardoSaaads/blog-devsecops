@@ -6,6 +6,7 @@ const PAGES = [
   "/blog",
   "/blog/linux-fundamentals",
   "/blog/dwdm-introduction",
+  "/blog/transceiver-to-vlan-1-xcvr-ptp-ettp",
   "/projects",
   "/about",
   "/tags",
