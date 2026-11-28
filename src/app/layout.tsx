@@ -28,7 +28,10 @@ const serif = localFont({
   variable: "--font-serif-text",
   display: "swap",
   adjustFontFallback: "Times New Roman",
-  fallback: ["Iowan Old Style", "Georgia", "serif"],
+  // "Serif Metric Fallback" (globals.css) repeats the overrides for the metric-compatible
+  // clones of Times New Roman found on Linux/ChromeOS, where local("Times New Roman") fails
+  // and the unadjusted swap shifted the article hero (CLS 0.055 measured under throttling).
+  fallback: ["Serif Metric Fallback", "Iowan Old Style", "Georgia", "serif"],
 });
 
 // The monospace font only appears in code and labels: loaded on demand, no preload.

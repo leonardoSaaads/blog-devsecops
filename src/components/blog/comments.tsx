@@ -42,24 +42,29 @@ export function Comments() {
       >
         <MessageSquare className="size-5 text-accent" aria-hidden="true" /> Comments
       </h2>
-      {visible ? (
-        <Giscus
-          repo={site.giscus.repo}
-          repoId={site.giscus.repoId}
-          category={site.giscus.category}
-          categoryId={site.giscus.categoryId}
-          mapping="pathname"
-          strict="0"
-          reactionsEnabled="1"
-          emitMetadata="0"
-          inputPosition="top"
-          theme={theme === "dark" ? "dark_dimmed" : "light"}
-          lang="en"
-          loading="lazy"
-        />
-      ) : (
-        <p className="text-sm text-muted-foreground">Loading comments…</p>
-      )}
+      {/* Space reserved for the Giscus iframe (reactions + comment box): swapping the
+          placeholder for the iframe otherwise pushed the related articles and the footer
+          down while they were on screen (CLS 0.05 measured on phones). */}
+      <div className="min-h-80">
+        {visible ? (
+          <Giscus
+            repo={site.giscus.repo}
+            repoId={site.giscus.repoId}
+            category={site.giscus.category}
+            categoryId={site.giscus.categoryId}
+            mapping="pathname"
+            strict="0"
+            reactionsEnabled="1"
+            emitMetadata="0"
+            inputPosition="top"
+            theme={theme === "dark" ? "dark_dimmed" : "light"}
+            lang="en"
+            loading="lazy"
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">Loading comments…</p>
+        )}
+      </div>
     </section>
   );
 }

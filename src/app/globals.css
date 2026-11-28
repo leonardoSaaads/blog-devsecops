@@ -72,9 +72,30 @@
   --color-danger: var(--danger);
   --color-code: var(--code-bg);
   --color-plate: var(--plate);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), "Sans Metric Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-serif-text), "Iowan Old Style", Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+/* ---------------------------------------------------------- font fallbacks
+   next/font adjusts the fallback with local("Times New Roman") / local(Arial) only. Linux and
+   ChromeOS ship metric-compatible clones under other names (Liberation, Tinos, Arimo); the
+   same overrides keep line breaks stable there while the web font loads (no layout shift). */
+@font-face {
+  font-family: "Serif Metric Fallback";
+  src: local("Times New Roman"), local("Liberation Serif"), local("Tinos");
+  ascent-override: 87.45%;
+  descent-override: 28.28%;
+  line-gap-override: 0%;
+  size-adjust: 118.46%;
+}
+@font-face {
+  font-family: "Sans Metric Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Arimo");
+  ascent-override: 94.56%;
+  descent-override: 27.76%;
+  line-gap-override: 0%;
+  size-adjust: 106.28%;
 }
 
 /* -------------------------------------------------------------------- base */
