@@ -5,6 +5,7 @@ import { parseFrontmatter } from "./frontmatter";
 import { countInteractiveFigures } from "./interactive";
 import { estimateReadingMinutes } from "./reading-time";
 import { postFrontmatterSchema, type PostFrontmatter } from "./schema";
+import { buildSeriesNavigation, type SeriesNavigation } from "./series";
 
 export const POSTS_DIRECTORY = path.join(process.cwd(), "content", "posts");
 const SLUG_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
@@ -77,6 +78,13 @@ export function getAllPosts(): PostMeta[] {
 /** Looks up a slug in the loaded list — never builds file paths from external input. */
 export function getPostBySlug(slug: string): Post | undefined {
   return posts().find((post) => post.slug === slug);
+}
+
+/** Navigation of the series the article belongs to (undefined when it is standalone). */
+export function getSeriesNavigation(slug: string): SeriesNavigation | undefined {
+  const post = getPostBySlug(slug);
+  if (!post?.series) return undefined;
+  return buildSeriesNavigation(post.series.id, post.series.part, getAllPosts());
 }
 
 export function getAllTags(): TagSummary[] {

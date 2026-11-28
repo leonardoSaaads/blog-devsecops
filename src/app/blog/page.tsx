@@ -26,6 +26,7 @@ export default function BlogPage() {
       category,
       art,
       figures,
+      series,
     }) => ({
       slug,
       title,
@@ -37,6 +38,7 @@ export default function BlogPage() {
       category,
       art,
       figures,
+      series,
     }),
   );
   const tags = getAllTags().map(({ tag }) => tag);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MOTIFS } from "@/lib/art/types";
 import { CATEGORY_IDS } from "./categories";
+import { SERIES, SERIES_IDS } from "./series";
 
 const slugLike = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -54,6 +55,11 @@ export const postFrontmatterSchema = z
     keyPoints: z.array(z.string().min(10).max(220)).min(3).max(4),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),
+    /** Membership in a series declared in `series.ts` (e.g., part 1 of 3). */
+    series: z
+      .object({ id: z.enum(SERIES_IDS), part: z.number().int().min(1) })
+      .strict()
+      .optional(),
     references: z.array(referenceSchema).min(1, "every article needs references"),
   })
   .strict()
@@ -67,6 +73,13 @@ export const postFrontmatterSchema = z
     }
     if (data.updated && data.updated < data.date) {
       ctx.addIssue({ code: "custom", message: "`updated` cannot be earlier than `date`" });
+    }
+    if (data.series && data.series.part > SERIES[data.series.id].parts.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["series", "part"],
+        message: `series "${data.series.id}" declares ${SERIES[data.series.id].parts.length} parts`,
+      });
     }
   });
 

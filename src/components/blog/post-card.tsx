@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { CoverArt } from "@/components/art/cover-art";
 import { CATEGORIES } from "@/lib/content/categories";
+import { SERIES } from "@/lib/content/series";
 import type { PostMeta } from "@/lib/content/posts";
 import { formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ export type PostCardData = Pick<
   | "category"
   | "art"
   | "figures"
+  | "series"
 >;
 
 export function PostCard({
@@ -50,6 +52,15 @@ export function PostCard({
         <span className="smallcaps absolute left-4 top-3 rounded-full bg-black/45 px-2.5 py-0.5 text-[0.7rem] text-white backdrop-blur">
           {CATEGORIES[post.category].label}
         </span>
+        {post.series && (
+          <span
+            className="absolute bottom-3 left-4 rounded-full border border-white/25 bg-black/55 px-2.5 py-0.5 text-[0.7rem] font-medium text-white backdrop-blur"
+            data-testid="series-badge"
+          >
+            {SERIES[post.series.id].title} · Part {post.series.part} of{" "}
+            {SERIES[post.series.id].parts.length}
+          </span>
+        )}
       </div>
 
       <div className={cn("flex flex-1 flex-col", featured ? "p-7 lg:p-9" : "p-5")}>

@@ -9,6 +9,7 @@ import { CiteThis } from "@/components/blog/cite-this";
 import { Comments } from "@/components/blog/comments";
 import { PostCard } from "@/components/blog/post-card";
 import { ReferenceList } from "@/components/blog/reference-list";
+import { SeriesNav } from "@/components/blog/series-nav";
 import { ShareButtons } from "@/components/blog/share-buttons";
 import { TableOfContents } from "@/components/blog/table-of-contents";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -20,6 +21,7 @@ import {
   getAllPosts,
   getPostBySlug,
   getRelatedPosts,
+  getSeriesNavigation,
   type PostMeta,
 } from "@/lib/content/posts";
 import { formatDate } from "@/lib/format";
@@ -101,6 +103,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
   const { Content, toc } = await renderMdx(post.body);
   const { newer, older } = getAdjacentPosts(post.slug);
   const related = getRelatedPosts(post.slug);
+  const series = getSeriesNavigation(post.slug);
   const url = absoluteUrl(`/blog/${post.slug}`);
   const category = CATEGORIES[post.category];
 
@@ -276,6 +279,8 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
               ))}
             </ol>
           </section>
+
+          {series && <SeriesNav series={series} />}
         </div>
 
         <div className="mx-auto mt-16 w-full max-w-[84rem] px-4 sm:px-6 xl:grid xl:grid-cols-[12rem_minmax(0,42rem)_17rem] xl:gap-x-10">
@@ -291,6 +296,8 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
             >
               <Content components={getMdxComponents(post.references)} />
             </div>
+
+            {series && <SeriesNav series={series} variant="next" />}
 
             <ReferenceList references={post.references} />
             <CiteThis
