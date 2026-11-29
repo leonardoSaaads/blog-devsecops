@@ -30,3 +30,28 @@ export const QBerCalculator = dynamic(() =>
 export const SignalSimulator = dynamic(() =>
   import("./signal-simulator").then((m) => m.SignalSimulator),
 );
+
+// "From Transceiver to VLAN" series
+export const CoherentModeExplorer = dynamic(() =>
+  import("./coherent-mode-explorer").then((m) => m.CoherentModeExplorer),
+);
+export const DdmRegisterLab = dynamic(() =>
+  import("./ddm-register-lab").then((m) => m.DdmRegisterLab),
+);
+export const DualPolField3D = dynamic(() =>
+  import("./dual-pol-field-3d").then((m) => m.DualPolField3D),
+);
+export const EthernetFrameLab = dynamic(() =>
+  import("./ethernet-frame-lab").then((m) => m.EthernetFrameLab),
+);
+export const EyeDiagramLab = dynamic(() =>
+  import("./eye-diagram-lab").then((m) => m.EyeDiagramLab),
+);
+export const ObjectChain = dynamic(() => import("./object-chain").then((m) => m.ObjectChain));
+export const PcsScramblerLab = dynamic(() =>
+  import("./pcs-scrambler-lab").then((m) => m.PcsScramblerLab),
+);
+export const PtpConditionLab = dynamic(() =>
+  import("./ptp-condition-lab").then((m) => m.PtpConditionLab),
+);
+export const Transceiver3D = dynamic(() => import("./transceiver-3d").then((m) => m.Transceiver3D));

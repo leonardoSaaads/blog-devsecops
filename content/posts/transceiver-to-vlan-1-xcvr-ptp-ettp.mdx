@@ -1,0 +1,595 @@
+---
+title: "From Transceiver to VLAN (I): Photons, Pluggables and Termination Points"
+description: "Part I of a series that follows information through the managed objects of open packet-optical platforms: the transceiver, the Physical Termination Point and the Ethernet Trail Termination Point — with 3D models and interactive labs."
+date: "2026-11-28"
+tags: ["transceivers", "coherent", "ethernet", "yang", "ciena", "telecommunications"]
+category: telecommunications
+art: circuit
+series:
+  id: transceiver-to-vlan
+  part: 1
+abstract: "Open packet-optical platforms expose a port as a chain of managed objects: transceiver (XCVR), Physical Termination Point (PTP), Ethernet Trail Termination Point (ETTP), logical port, classifier, flow point and forwarding domain. This first part follows the information up the first three links of that chain. It grounds the object model in the ITU-T layered architecture (G.805, G.8010, G.8021) and in public YANG models, then examines the pluggable module and its management plane (SFF-8472, CMIS), coherent line modes (400ZR, OpenZR+, 800ZR, 1600ZR), the conditions a PTP raises, the Ethernet PHY between PTP and ETTP (64B/66B, scrambling, PAM4, RS-FEC) and the checks that terminate the Ethernet trail, with equations and interactive models."
+keyPoints:
+  - "Each object terminates or adapts exactly one layer: the XCVR is equipment, the PTP models the physical signal, the ETTP terminates the Ethernet trail."
+  - "A DDM register is a 16-bit word with a fixed LSB: 0.1 µW for optical power, 2 µA for bias, 1/256 °C for temperature."
+  - "A coherent mode is fixed by modulation, symbol rate and FEC: 400ZR sends DP-16QAM at 59.84375 GBd, 800ZR at ≈ 118 GBd."
+  - "Failures propagate upward: LOS or pre-FEC SF takes the PTP down; hi_ber in the PCS takes the ETTP down; CRC errors only count."
+references:
+  - id: ciena-saos-labs
+    type: web
+    authors: ["Ciena Corporation"]
+    title: "F0 — SAOS Fundamentals"
+    subtitle: "How the SAOS objects fit together"
+    container: "ciena/saos-labs (GitHub)"
+    year: 2026
+    url: "https://github.com/ciena/saos-labs/blob/main/labs/F0-SAOS-Fundamentals/README.md"
+    accessed: "2026-11-28"
+  - id: ciena-saos10-ansible
+    type: software
+    authors: ["Ciena Corporation"]
+    title: "ciena.saos10 Ansible collection"
+    subtitle: "saos10_ptps and saos10_logical_ports modules"
+    container: "GitHub"
+    year: 2026
+    url: "https://github.com/ciena/ciena.saos10"
+    accessed: "2026-11-28"
+  - id: ciena-waveserver-yang
+    type: software
+    authors: ["Ciena Corporation"]
+    title: "ciena-waveserver-ptp and ciena-waveserver-xcvr YANG modules"
+    subtitle: "Waveserver Ai data model, revision 2017-11-27"
+    container: "ONOS project model repository"
+    year: 2017
+    url: "https://github.com/opennetworkinglab/onos/tree/master/models/ciena/waveserverai/src/main/yang"
+    accessed: "2026-11-28"
+  - id: ciena-mef-yang
+    type: software
+    authors: ["Ciena Corporation"]
+    title: "ciena-mef-logical-port, ciena-mef-classifier, ciena-mef-fp and ciena-mef-fd YANG modules"
+    container: "YangModels/yang (GitHub)"
+    year: 2017
+    url: "https://github.com/YangModels/yang/tree/main/vendor/ciena"
+    accessed: "2026-11-28"
+  - id: ciena-kb-fp
+    type: web
+    authors: ["Ciena Corporation"]
+    title: "SAOS 10x: Unable to create flow point due to logical port is not bind to ettp port"
+    container: "Ciena Knowledge Base"
+    year: 2026
+    url: "https://my.ciena.com/CienaPortal/s/article/SAOS-10x-Unable-to-create-flow-point-due-to-logical-port-is-not-bind-to-ettp-port"
+    accessed: "2026-11-28"
+  - id: itu-g805
+    type: standard
+    authors: ["International Telecommunication Union"]
+    title: "ITU-T G.805"
+    subtitle: "Generic functional architecture of transport networks"
+    note: "With Corrigendum 1 (02/2022)"
+    place: "Geneva"
+    publisher: "ITU"
+    year: 2000
+    url: "https://www.itu.int/rec/T-REC-G.805"
+    accessed: "2026-11-28"
+  - id: itu-g8010
+    type: standard
+    authors: ["International Telecommunication Union"]
+    title: "ITU-T G.8010/Y.1306"
+    subtitle: "Architecture of Ethernet layer networks"
+    note: "As amended (Amendment 3, 05/2021)"
+    place: "Geneva"
+    publisher: "ITU"
+    year: 2004
+    url: "https://www.itu.int/rec/T-REC-G.8010"
+    accessed: "2026-11-28"
+  - id: itu-g8021
+    type: standard
+    authors: ["International Telecommunication Union"]
+    title: "ITU-T G.8021/Y.1341"
+    subtitle: "Characteristics of Ethernet transport network equipment functional blocks"
+    note: "As amended"
+    place: "Geneva"
+    publisher: "ITU"
+    year: 2022
+    url: "https://www.itu.int/rec/T-REC-G.8021"
+    accessed: "2026-11-28"
+  - id: itu-g6941
+    type: standard
+    authors: ["International Telecommunication Union"]
+    title: "ITU-T G.694.1"
+    subtitle: "Spectral grids for WDM applications: DWDM frequency grid"
+    place: "Geneva"
+    publisher: "ITU"
+    year: 2020
+    url: "https://www.itu.int/rec/T-REC-G.694.1"
+    accessed: "2026-11-28"
+  - id: onf-tr512
+    type: report
+    authors: ["Open Networking Foundation"]
+    title: "TR-512 Core Information Model"
+    note: "Version 1.6, the final ONF release; the work continues in ITU-T G.7711"
+    publisher: "ONF"
+    year: 2024
+  - id: tapi
+    type: software
+    authors: ["Open Network Models and Interfaces (ONMI)"]
+    title: "Transport API (TAPI) YANG models"
+    subtitle: "Version 2.6.0"
+    container: "GitHub"
+    year: 2025
+    url: "https://github.com/OpenNetworkingFoundation/TAPI"
+    accessed: "2026-11-28"
+  - id: openconfig-transceiver
+    type: software
+    authors: ["OpenConfig"]
+    title: "openconfig-platform-transceiver YANG module"
+    note: "Version 1.0.0, revision 2026-03-25"
+    container: "openconfig/public (GitHub)"
+    year: 2026
+    url: "https://github.com/openconfig/public/blob/master/release/models/platform/openconfig-platform-transceiver.yang"
+    accessed: "2026-11-28"
+  - id: openconfig-ethernet
+    type: software
+    authors: ["OpenConfig"]
+    title: "openconfig-if-ethernet YANG module"
+    note: "Version 2.18.0, revision 2026-06-22"
+    container: "openconfig/public (GitHub)"
+    year: 2026
+    url: "https://github.com/openconfig/public/blob/master/release/models/interfaces/openconfig-if-ethernet.yang"
+    accessed: "2026-11-28"
+  - id: sff-8472
+    type: standard
+    authors: ["SNIA SFF Technology Affiliate"]
+    title: "SFF-8472"
+    subtitle: "Management Interface for SFP+"
+    note: "Rev 12.5"
+    publisher: "SNIA"
+    year: 2025
+    url: "https://www.snia.org/technology-communities/sff/specifications"
+    accessed: "2026-11-28"
+  - id: linux-sfp
+    type: software
+    authors: ["The Linux kernel developers"]
+    title: "drivers/net/phy/sfp.c and include/linux/sfp.h"
+    subtitle: "SFP cage and module support"
+    container: "Linux kernel source"
+    year: 2026
+    url: "https://github.com/torvalds/linux/blob/master/drivers/net/phy/sfp.c"
+    accessed: "2026-11-28"
+  - id: oif-cmis
+    type: standard
+    authors: ["Optical Internetworking Forum"]
+    title: "Common Management Interface Specification (CMIS)"
+    note: "OIF-CMIS-05.3; CMIS 5.4 was released in June 2026"
+    place: "Fremont"
+    publisher: "OIF"
+    year: 2024
+    url: "https://www.oiforum.com/wp-content/uploads/OIF-CMIS-05.3.pdf"
+    accessed: "2026-11-28"
+  - id: xrdocs-appsel
+    type: web
+    authors: ["Cisco Systems"]
+    title: "DCO configuration using CMIS AppSel"
+    container: "xrdocs.io"
+    year: 2026
+    url: "https://xrdocs.io/design/blogs/2026-0610-dco-configuration-appsel"
+    accessed: "2026-11-28"
+  - id: oif-400zr
+    type: report
+    authors: ["Optical Internetworking Forum"]
+    title: "Implementation Agreement 400ZR"
+    note: "OIF-400ZR-01.0 and later revisions"
+    place: "Fremont"
+    publisher: "OIF"
+    year: 2020
+    url: "https://www.oiforum.com/technical-work/implementation-agreements-ias/"
+    accessed: "2026-11-28"
+  - id: oif-800zr
+    type: report
+    authors: ["Optical Internetworking Forum"]
+    title: "Implementation Agreement for 800ZR Coherent Interfaces"
+    note: "OIF-800ZR-01.0"
+    place: "Fremont"
+    publisher: "OIF"
+    year: 2024
+    url: "https://www.oiforum.com/wp-content/uploads/OIF-800ZR-01.0.pdf"
+    accessed: "2026-11-28"
+  - id: oif-800lr
+    type: report
+    authors: ["Optical Internetworking Forum"]
+    title: "Implementation Agreement for 800LR Coherent Interface"
+    note: "OIF-800LR-01.0"
+    place: "Fremont"
+    publisher: "OIF"
+    year: 2025
+    url: "https://www.oiforum.com/wp-content/uploads/OIF-800LR-01.0.pdf"
+    accessed: "2026-11-28"
+  - id: oif-1600zr
+    type: report
+    authors: ["Optical Internetworking Forum"]
+    title: "Implementation Agreement 1600ZR"
+    note: "OIF-1600ZR-01.0, September 2026"
+    place: "Fremont"
+    publisher: "OIF"
+    year: 2026
+    url: "https://www.oiforum.com/wp-content/uploads/OIF-1600ZR-01.0.pdf"
+    accessed: "2026-11-28"
+  - id: openzrplus
+    type: report
+    authors: ["OpenZR+ MSA"]
+    title: "OpenZR+ MSA Technical Specification"
+    note: "Revision 3.0"
+    year: 2023
+    url: "https://openzrplus.org/resources/openzr-specifications-v-3-0/"
+    accessed: "2026-11-28"
+  - id: ieee-8023
+    type: standard
+    authors: ["Institute of Electrical and Electronics Engineers"]
+    title: "IEEE Std 802.3-2022"
+    subtitle: "IEEE Standard for Ethernet"
+    note: "With subsequent amendments"
+    place: "New York"
+    publisher: "IEEE"
+    year: 2022
+    url: "https://www.ieee802.org/3/"
+    accessed: "2026-11-28"
+  - id: ieee-8023dj
+    type: report
+    authors: ["IEEE P802.3dj Task Force"]
+    title: "IEEE P802.3dj"
+    subtitle: "200 Gb/s, 400 Gb/s, 800 Gb/s, and 1.6 Tb/s Ethernet"
+    note: "Draft amendment; Standards Association ballot concluded in 2026, final approval pending at the time of writing"
+    publisher: "IEEE"
+    year: 2026
+    url: "https://www.ieee802.org/3/dj/index.html"
+    accessed: "2026-11-28"
+  - id: rfc2819
+    type: standard
+    authors: ["Waldbusser, Steven"]
+    title: "Remote Network Monitoring Management Information Base"
+    note: "RFC 2819"
+    publisher: "IETF"
+    year: 2000
+    url: "https://www.rfc-editor.org/rfc/rfc2819"
+    accessed: "2026-11-28"
+  - id: kikuchi-2016
+    type: article
+    authors: ["Kikuchi, Kazuro"]
+    title: "Fundamentals of coherent optical fiber communications"
+    container: "Journal of Lightwave Technology"
+    volume: "34"
+    issue: "1"
+    pages: "157-179"
+    year: 2016
+    doi: "10.1109/JLT.2015.2463719"
+  - id: agrawal-2021
+    type: book
+    authors: ["Agrawal, Govind P."]
+    title: "Fiber-Optic Communication Systems"
+    edition: "5"
+    place: "Hoboken"
+    publisher: "Wiley"
+    year: 2021
+---
+
+<Callout type="info" title="About this series">
+**From Transceiver to VLAN** follows a single piece of information — light entering a pluggable — until it becomes a frame inside a VLAN service. **Part I** (this article) covers the transceiver, the Physical Termination Point and the Ethernet Trail Termination Point. **Part II** will cover logical ports and classifiers; **Part III**, flow points and forwarding domains. Facts were checked against the standards and public data models available in November 2026.
+</Callout>
+
+Configure a VLAN on a modern packet-optical platform and you rarely type a command "on a port". You attach a classifier to a flow point, the flow point to a logical port and a forwarding domain, and the logical port to something called an ETTP — which, in turn, sits on a PTP that belongs to an XCVR. To a newcomer the chain looks like vendor bureaucracy. It is the opposite: each object terminates or adapts exactly **one** layer of the information, and the chain is a faithful transcription of the layered architecture the ITU-T has used to describe transport networks since the 1990s<Cite id="itu-g805" />.
+
+This series uses Ciena's SAOS 10 as its running example because its object names map almost one-to-one onto those architectural concepts and because Ciena publishes the models: lab guides, an Ansible collection and YANG modules<Cite id="ciena-saos-labs,ciena-saos10-ansible,ciena-mef-yang" />. The same layering exists on every vendor's platform under other names, and the article points out the OpenConfig and TAPI equivalents along the way.
+
+## 1. Why a chain of objects?
+
+### 1.1 Layers, trails and termination points
+
+ITU-T G.805 describes a transport network as a stack of **layer networks**, each in a client/server relationship with the one below. Two kinds of functions glue the layers together<Cite id="itu-g805" />:
+
+<Definition term="Trail termination">
+The function that generates the characteristic information of a layer network at the source and, at the sink, recovers it and monitors its integrity. The path between two trail terminations is a *trail*.
+</Definition>
+
+<Definition term="Adaptation">
+The function that converts the characteristic information of a client layer into a form the server layer can carry, and back. Mapping Ethernet frames into 64B/66B blocks is an adaptation; checking their frame check sequence is part of a trail termination.
+</Definition>
+
+G.8010 applies this vocabulary to Ethernet. It distinguishes the **ETY** layer — the Ethernet physical layer, the bits on a medium — from the **ETH** layer, where MAC frames travel, and it names the points where ETH flows are attached and switched the **flow points** and **flow domains**<Cite id="itu-g8010" />. G.8021 then specifies the equipment *atomic functions* that implement those layers, such as the ETY trail termination and the ETY-to-ETH adaptation<Cite id="itu-g8021" />. If flow points and flow domains sound like the FP and FD of a vendor CLI, that is no coincidence: the objects of Part III echo this architecture, and the ONF Core Information Model even calls its switching context a *ForwardingDomain*<Cite id="onf-tr512" />.
+
+<PullQuote>A managed object is not a box on the shelf; it is the place where one layer of the information begins or ends.</PullQuote>
+
+### 1.2 The object chain on an open platform
+
+Ciena's own fundamentals guide states the chain in one paragraph: the physical interface components — the medium, the transceiver (XCVR) and the physical termination point (PTP) — are abstracted by an Ethernet Trail Termination Point (ETTP); the ETTP is bound to a logical port; a flow point references that logical port, applies a classifier and connects matching traffic to a forwarding domain<Cite id="ciena-saos-labs" />. Explore it below. On ingress, information flows from light to VLAN; on egress, the order reverses.
+
+<ObjectChain />
+
+Two rules from the same source deserve to be memorized, because they explain error messages that otherwise look arbitrary. First, **a classifier does nothing by itself**: it becomes active only when a flow point references it. Second, **Layer 2 services are configured on logical ports and flow points, not directly on ETTPs**<Cite id="ciena-saos-labs" />. That is why SAOS 10 refuses to create a flow point whose logical port is not yet bound to an ETTP<Cite id="ciena-kb-fp" />: without an Ethernet trail underneath, there is nowhere for the flow to exist.
+
+### 1.3 One concept, several information models
+
+Every serious network information model needs a notion of *termination point*, because that is where monitoring, alarms and configuration attach. The names differ:
+
+| Model | Equipment | Physical termination | Ethernet termination | Forwarding |
+| --- | --- | --- | --- | --- |
+| ITU-T G.805/G.8010 | (outside the functional model) | ETY trail termination | ETH adaptation + termination | ETH flow domain |
+| Ciena SAOS 10 | XCVR | PTP | ETTP | FP + FD |
+| OpenConfig | component `TRANSCEIVER` | transceiver `physical-channels`, optical channel | `interface` (Ethernet) | `network-instance` |
+| LF TAPI 2.6 | equipment model | NEP/CEP, `PHOTONIC_MEDIA` or `DSR` | CEP, `ETH` | node, connectivity service |
+| ONF TR-512 | equipment | LTP with a physical LayerProtocol | LTP with an ETH LayerProtocol | ForwardingDomain |
+
+The OpenConfig transceiver model reached version 1.0.0 in March 2026<Cite id="openconfig-transceiver" />; TAPI, now maintained under the Linux Foundation's ONMI project, names its layers `PHOTONIC_MEDIA`, `DSR`, `ODU`, `DIGITAL_OTN` and `ETH`<Cite id="tapi" />; and the ONF Core Information Model closed its last release, v1.6, with the work continuing in ITU-T G.7711<Cite id="onf-tr512" />. The convergence is not accidental: all of them descend from the G.805 functional architecture.
+
+## 2. The transceiver (XCVR): the physical object
+
+### 2.1 Form factors and the host electrical interface
+
+A transceiver is first of all a mechanical and electrical contract with the host. The form factor fixes the number of electrical lanes; the lane rate fixes the speed:
+
+$$
+R_{\text{module}} = N_{\text{lanes}} \times R_{\text{lane}}, \qquad R_{\text{lane}} = R_{\text{baud}} \cdot \log_2 M
+$$
+
+where $$M = 2$$ for NRZ and $$M = 4$$ for PAM4. A QSFP-DD carrying 400GbE uses eight lanes of 400GAUI-8, each 53.125 Gb/s PAM4 at 26.5625 GBd<Cite id="ieee-8023" />.
+
+| Form factor | Electrical lanes | Typical lane signaling | Typical Ethernet |
+| --- | --- | --- | --- |
+| SFP+ / SFP28 | 1 | 10 Gb/s / 25 Gb/s NRZ | 10GbE / 25GbE |
+| QSFP28 | 4 | 25 Gb/s NRZ | 100GbE |
+| QSFP56 | 4 | 50 Gb/s PAM4 | 200GbE |
+| QSFP-DD / OSFP | 8 | 50 or 100 Gb/s PAM4 | 400GbE / 800GbE |
+| OSFP, QSFP-DD (200G lanes) | 8 | 200 Gb/s PAM4 | 1.6TbE |
+
+The last row rests on IEEE P802.3dj, the amendment that defines 200 Gb/s per lane, 800GbE and 1.6TbE. Its Standards Association ballots ran through 2026 and, at the time of writing, it awaits final approval — modules sold as "1.6T" today are built to the draft<Cite id="ieee-8023dj" />.
+
+### 2.2 Inside the module: grey and coherent
+
+A **grey** (IM-DD) module modulates the intensity of a laser and detects power with a photodiode; it is cheap and simple and reaches up to tens of kilometers. A **coherent** module — the *digital coherent optics* (DCO) pluggable — modulates amplitude and phase on two polarizations and detects the full optical field against a local laser, with a DSP that undoes dispersion and polarization effects<Cite id="kikuchi-2016" />. The figure dissects a 400ZR-class QSFP-DD; the colored tag on each part says which managed object describes it.
+
+<Transceiver3D />
+
+Notice where the boundary falls. Everything that exists because there is a *module* — identity, power state, the management controller, the housing — belongs to the **XCVR**. Everything that describes the *signal on the line* — the laser frequency, the optical power per lane, the modulation, the FEC — belongs to the **PTP**. Ciena's Waveserver model makes the split explicit: an XCVR carries admin, operational and power states, a type, a mode, a lane count and vendor data, while a PTP lists its lanes with their wavelength and receive/transmit power<Cite id="ciena-waveserver-yang" />.
+
+### 2.3 The management plane: SFF-8472, SFF-8636 and CMIS
+
+The host talks to the module over a two-wire (I²C) bus. For SFP-class modules, SFF-8472 defines two 256-byte memory maps at two-wire addresses **A0h** — the serial ID: vendor, part number, compliance codes — and **A2h**, the diagnostics<Cite id="sff-8472" />. With internal calibration, the real-time values occupy A2h bytes 96–105 as five big-endian 16-bit words, each with a fixed weight per least significant bit:
+
+$$
+\begin{aligned}
+T &= s_{16} \cdot \tfrac{1}{256}\ {}^{\circ}\text{C}, & V_{cc} &= u_{16}\cdot 100\ \mu\text{V}, \\
+I_{\text{bias}} &= u_{16}\cdot 2\ \mu\text{A}, & P &= u_{16}\cdot 0.1\ \mu\text{W}
+\end{aligned}
+$$
+
+where $$s_{16}$$ is a signed and $$u_{16}$$ an unsigned 16-bit integer. The same encodings, with four thresholds per quantity — high alarm, low alarm, high warning, low warning — fill bytes 0–39.<Sidenote>The Linux kernel's SFP driver decodes these exact fields; its register map (`SFP_TEMP` = 96 … `SFP_RX_POWER` = 104) and conversion routines are a convenient executable cross-check of the specification<Cite id="linux-sfp" />.</Sidenote> Power is stored linearly; dashboards show it in dBm:
+
+$$
+P_{\text{dBm}} = 10\log_{10}\!\left(\frac{P}{1\ \text{mW}}\right), \qquad 0.1\ \mu\text{W} \mapsto -40\ \text{dBm}, \quad 6.5535\ \text{mW} \mapsto +8.2\ \text{dBm}
+$$
+
+Try the scenarios: each one is a real field signature.
+
+<DdmRegisterLab />
+
+QSFP and QSFP28 modules follow SFF-8636, with the same encodings per lane. QSFP-DD, OSFP and their successors use OIF's **CMIS**, a paged memory map with two state machines<Cite id="oif-cmis" />. The *module* state machine takes the device from `ModuleLowPwr` to `ModuleReady`; the *data-path* state machine brings up each group of lanes, from `DPDeactivated` through `DPInit` and `DPTxTurnOn` to `DPActivated`. The host chooses what the module does by writing an **Application Select (AppSel)** code, picked from the application descriptors the module advertises — a pair of host and media interfaces such as 400GAUI-8 to 400ZR<Cite id="xrdocs-appsel" />. CMIS 5.3 added co-packaged optics and external laser sources; 5.4 was released in June 2026<Cite id="oif-cmis" />.
+
+<FlowDiagram
+  title="CMIS bring-up of a coherent module"
+  caption="Module and data-path state machines, simplified. The host reads the advertised applications, selects one, and only then lets the data path turn the laser on."
+  steps={[
+    { title: "Insertion · Resetting", detail: "The host detects the module in the cage and releases reset; the management interface becomes readable." },
+    { title: "ModuleLowPwr", detail: "Low-power mode: the host reads identity, revision and the advertised Application descriptors (host interface × media interface)." },
+    { title: "ModulePwrUp → ModuleReady", detail: "The host allows high power; the module powers its DSP and optics and reports ModuleReady." },
+    { title: "AppSel + DPInit", detail: "The host writes the Application Select code and per-lane settings (e.g., 400GAUI-8 → 400ZR, frequency, target power); the data path initializes." },
+    { title: "DPTxTurnOn", detail: "The transmitter is enabled: laser on, frequency locked, output power settled." },
+    { title: "DPActivated", detail: "Data path up: the PTP can now report line power, Q and alarms; the ETTP above it can start looking for frames.", tone: "success" },
+  ]}
+/>
+
+## 3. From bits to a coherent wavelength
+
+### 3.1 Symbol rate, bits per symbol and overhead
+
+A coherent mode is pinned down by three numbers: the modulation format, the symbol rate $$R_s$$ and the FEC. With two polarizations and $$M$$ points per polarization, the line (gross) rate and the total overhead over the client rate $$R_c$$ are:
+
+$$
+R_{\text{line}} = 2\,R_s \log_2 M, \qquad \text{OH} = \frac{R_{\text{line}}}{R_c} - 1
+$$
+
+For **400ZR** the OIF fixed DP-16QAM at $$R_s = 59.84375$$ GBd, so $$R_{\text{line}} = 478.75$$ Gb/s and the FEC, framing and pilots take ≈ 19.7 % over a 400GbE client; the FEC is a concatenated code (CFEC) with a hard-decision staircase outer code and a soft-decision Hamming inner code<Cite id="oif-400zr" />. The **OpenZR+** MSA keeps the form factor and the 400G DP-16QAM format but swaps in the stronger soft-decision **oFEC** and adds 300G and 200G modes (DP-8QAM and DP-QPSK) for longer, ROADM-rich paths<Cite id="openzrplus" />. **800ZR** (2024) doubles the rate with DP-16QAM at ≈ 118.2 GBd and oFEC in 150 GHz channels<Cite id="oif-800zr" />; **800LR** (2025) applies coherent detection to unamplified links of up to 10 km<Cite id="oif-800lr" />; and **1600ZR**, published in September 2026, carries a full 1.6TbE client on one DP-16QAM wavelength with oFEC over single-span amplified links up to 120 km<Cite id="oif-1600zr" />.
+
+The occupied spectrum of a raised-cosine signal with roll-off $$\beta$$ is $$R_s(1 + \beta)$$, and the ITU-T flex grid allocates slots in multiples of 12.5 GHz<Cite id="itu-g6941" />:
+
+$$
+B_{\text{occ}} = R_s\,(1+\beta), \qquad B_{\text{slot}} = 12.5\ \text{GHz}\cdot\left\lceil \frac{B_{\text{occ}}}{12.5\ \text{GHz}} \right\rceil
+$$
+
+<CoherentModeExplorer />
+
+### 3.2 Four dimensions of the optical field
+
+Why does a coherent module carry 8 bits per symbol with "only" 16 points? Because the optical field has four independent dimensions: the in-phase and quadrature components of two orthogonal polarizations. The transmitter writes two independent QAM streams, shaped by a raised-cosine pulse $$h(t)$$:
+
+$$
+\mathbf{E}(t) = \hat{x}\sum_k a^{X}_k\, h(t - kT) + \hat{y}\sum_k a^{Y}_k\, h(t - kT), \qquad a_k = I_k + jQ_k
+$$
+
+Because $$h(t)$$ is zero at every other symbol instant (the Nyquist criterion), the field passes exactly through each constellation point when it is sampled. The figure below makes that geometric: rotate it, then use the "Constellation" view to look down the time axis.
+
+<DualPolField3D />
+
+The DSP's job on receive is to undo everything the fiber did to this four-dimensional signal — chromatic dispersion, the random rotation of the polarization state, the laser phase noise — before deciding which point was sent<Cite id="kikuchi-2016" />. The DWDM article in this blog lets you watch [those decisions fail under noise](/blog/dwdm-introduction).
+
+### 3.3 FEC thresholds and Q in dBQ
+
+Coherent ports report quality as a **Q-factor** in dB, derived from the pre-FEC bit error rate:
+
+$$
+Q = \sqrt{2}\,\operatorname{erfc}^{-1}(2\,\text{BER}), \qquad Q_{\text{dB}} = 20\log_{10} Q
+$$
+
+At the theoretical CFEC threshold of the 400ZR IA, a pre-FEC BER of $$1.25\times10^{-2}$$, $$Q \approx 2.24$$, that is **≈ 7.0 dBQ**; at the oFEC threshold of about $$2\times10^{-2}$$, ≈ 6.3 dBQ. For Gray-coded DP-16QAM in pure additive white Gaussian noise, each quadrature is a 4-level signal and the exact BER is
+
+$$
+\text{BER} = \frac{3\,Q_f(x) + 2\,Q_f(3x) - Q_f(5x)}{4}, \qquad x = \sqrt{\text{SNR}/5}
+$$
+
+which reaches $$1.25\times10^{-2}$$ at an SNR of ≈ 13.55 dB; the IA quotes 13.67 dB for its theoretical threshold<Cite id="oif-400zr" />. Converting with $$\text{OSNR} = \text{SNR}\cdot R_s / 12.5\ \text{GHz}$$ gives a theoretical required OSNR of ≈ 20.4 dB — before the implementation penalty every real module adds.<Sidenote>$$Q_f$$ here is the Gaussian tail function, $$Q_f(x) = \tfrac{1}{2}\operatorname{erfc}(x/\sqrt{2})$$, not the Q-factor.</Sidenote> These are the numbers a PTP compares against its configured Signal Degrade and Signal Fail thresholds.
+
+## 4. The PTP: modeling the physical signal
+
+### 4.1 What a PTP is
+
+<Definition term="Physical Termination Point (PTP)">
+The managed object that models the physical characteristics of the signal on a port — lanes, wavelength, optical power, transmitter state and line FEC — and raises the alarms of the physical layer. It belongs to a transceiver and is provisioned automatically by the system.
+</Definition>
+
+The definition paraphrases Ciena's models closely. The Waveserver YANG module describes the PTP as modeling "the physical characteristics of the signal" and notes that PTPs "are automatically provisioned by the system"; each PTP holds a reference to its parent XCVR and a list of up to four lanes, each with its actual wavelength, receive and transmit power and loss-of-signal and loss-of-lock flags<Cite id="ciena-waveserver-yang" />. In SAOS 10 the PTP exposes forward error correction, a read-only `parent-id` pointing to the XCVR, a transmitter state, and two quality thresholds — `pre-fec-sd-dbq` and `pre-fec-sf-dbq`, Signal Degrade and Signal Fail in dBQ. One constraint shows the layering at work: the PTP's administrative state cannot be enabled unless its transmitter is enabled<Cite id="ciena-saos10-ansible" />.
+
+### 4.2 The link budget as the PTP sees it
+
+For a grey link, the received power is a simple budget of losses — fiber attenuation, mated connectors, splices and anything else in the path:
+
+$$
+P_{rx} = P_{tx} - \alpha L - n_c L_c - n_s L_s - L_x, \qquad M = P_{rx} - S
+$$
+
+where $$S$$ is the receiver sensitivity at its reference BER. In a PIN receiver dominated by thermal noise, Q grows linearly with the received optical power<Cite id="agrawal-2021" />, so every decibel lost divides Q by $$10^{0.1}$$ and the BER climbs steeply below $$S$$. Before the PTP sees loss of signal, the PCS above it notices: the 10GBASE-R PCS raises `hi_ber` when 16 sync headers are invalid within 125 µs<Cite id="ieee-8023" />. With one 2-bit header every 66 bits at 10.3125 GBd, that happens at
+
+$$
+\text{BER}_{\text{hi\_ber}} \approx \frac{16 \cdot 66}{2 \cdot 10.3125\ \text{Gb/s} \cdot 125\ \mu\text{s}} \approx 4.1\times10^{-4}
+$$
+
+— a local fault that takes the Ethernet layer down while the PTP still sees light. Degrade the link and follow the conditions:
+
+<PtpConditionLab />
+
+### 4.3 Reading PTP conditions like a senior engineer
+
+The value of the object model is diagnostic. The *object* that raises a condition tells you the *layer* where the fault lives:
+
+| Symptom | Raised on | First suspect | First check |
+| --- | --- | --- | --- |
+| LOS, RX power at the floor | PTP | Fiber cut, wrong patch, far-end laser off | Far-end PTP transmitter state; trace the fiber |
+| RX low warning/alarm, link up | PTP | Dirty connector, macrobend, extra patch panel | Inspect and clean ferrules; compare with the far-end TX power |
+| Rising bias at constant TX power | XCVR (DDM) | Laser aging | Trend the bias current; plan a swap |
+| Pre-FEC SD, no traffic loss | PTP | OSNR erosion, filter narrowing in ROADMs | Q trend, OSNR on the path, recent span changes |
+| Pre-FEC SF, ETTP down | PTP | OSNR or power below the FEC limit | Line amplifiers and span losses |
+| `hi_ber` / local fault, light present | ETTP (PCS) | Power below sensitivity, wrong optic type, dispersion on a grey link | Margin, PMD type on both ends |
+| CRC errors counting, link up | ETTP | Marginal BER, duplex/clocking issue on copper, faulty optic | `in-crc-errors` rate versus the BER estimate |
+
+## 5. Between the PTP and the ETTP: the Ethernet PHY
+
+### 5.1 The sublayers
+
+Between the photons of the PTP and the frames of the ETTP lives the Ethernet physical layer, split by IEEE 802.3 into sublayers: the PMD (medium dependent), the PMA (attachment: serialization, lane muxing), optional FEC, the PCS (coding) and the reconciliation sublayer that presents an MII to the MAC<Cite id="ieee-8023" />.
+
+| Rate | PCS coding | FEC (where used) | Lanes in the PCS |
+| --- | --- | --- | --- |
+| 10GBASE-R | 64B/66B, scrambled | none (optional BASE-R FEC) | 1 |
+| 100GBASE-R | 64B/66B; 256B/257B transcoding with RS-FEC | RS(528,514) "KR4" or RS(544,514) "KP4" | 20 PCS lanes |
+| 200G/400GBASE-R | 64B/66B → 256B/257B | RS(544,514), mandatory | 8 / 16 PCS lanes |
+| 800GBASE-R / 1.6TBASE-R | 256B/257B | RS(544,514); an inner code is added on some 200G-lane optical PMDs | 802.3df-2024 / P802.3dj |
+
+The RS codes work on 10-bit symbols: RS(544,514) corrects up to 15 symbols per codeword, and PAM4 PMDs that rely on it are specified for a pre-FEC BER of $$2.4\times10^{-4}$$<Cite id="ieee-8023,ieee-8023dj" />.
+
+### 5.2 64B/66B and the self-synchronizing scrambler
+
+Each 66-bit block carries a 2-bit **sync header** — `01` for eight data octets, `10` for a control block — and a 64-bit payload scrambled by the polynomial $$G(x) = 1 + x^{39} + x^{58}$$:
+
+$$
+s_n = d_n \oplus s_{n-39} \oplus s_{n-58}, \qquad d_n = s_n \oplus s_{n-39} \oplus s_{n-58}
+$$
+
+The scrambler makes long runs of identical bits statistically improbable — the clock recovery needs transitions — and balances the spectrum; the header is left unscrambled, and its guaranteed `01`/`10` transition is what the receiver locks onto to find block boundaries. Because the descrambler uses the received bits as its state, it needs no reset — and pays for it with **error multiplication**: one flipped bit on the line corrupts three descrambled bits<Cite id="ieee-8023" />.
+
+<PcsScramblerLab />
+
+### 5.3 PAM4: two bits per symbol, a third of the eye
+
+From 50 Gb/s per lane on, Ethernet signals with four amplitude levels. Gray coding (`00`, `01`, `11`, `10`) makes an error between neighboring levels cost one bit<Cite id="ieee-8023" />. The price is geometric: with the same peak-to-peak swing, each of the three PAM4 eyes is a third as tall as the single NRZ eye, an SNR penalty of
+
+$$
+\Delta_{\text{SNR}} = 20\log_{10} 3 \approx 9.54\ \text{dB}
+$$
+
+which is a large part of why PAM4 links lean on the RS-FEC above.
+
+<EyeDiagramLab />
+
+## 6. The ETTP: terminating the Ethernet trail
+
+### 6.1 What an ETTP is
+
+<Definition term="Ethernet Trail Termination Point (ETTP)">
+The managed object that abstracts the underlying physical interface components and terminates the Ethernet trail: it delineates frames, checks their integrity and size, keeps the MAC statistics and reports whether the Ethernet layer is up.
+</Definition>
+
+In Ciena's words, the ETTP "abstracts the underlying physical interface components and terminates the Ethernet trail", and it is bound to a logical port — one ETTP by default, several in the case of an aggregation<Cite id="ciena-saos-labs,ciena-saos10-ansible" />. In G.8021 terms it gathers the ETY-to-ETH adaptation (finding frames in the PCS stream) and the termination of the ETH trail (checking them)<Cite id="itu-g8021" />. In SAOS 10, ETTPs appear as OpenConfig-style interfaces of type `ettp`<Cite id="ciena-kb-fp" />, and IP interfaces sit on top of forwarding domains through an `underlay-binding`, not on the ETTP<Cite id="ciena-saos-labs" />.
+
+### 6.2 The frame and its check sequence
+
+The MAC frame begins after a 7-octet preamble and the start frame delimiter `0xD5`. From the destination address to the frame check sequence it spans 64 to 1518 octets untagged; the FCS is a CRC-32 over everything from the destination address to the end of the payload<Cite id="ieee-8023" />:
+
+$$
+\text{FCS} = \overline{\left[\,x^{32}M(x) + x^{k}L(x)\,\right] \bmod G(x)}
+$$
+
+$$
+\begin{aligned}
+G(x) = {} & x^{32} + x^{26} + x^{23} + x^{22} + x^{16} + x^{12} + x^{11} \\
+& + x^{10} + x^{8} + x^{7} + x^{5} + x^{4} + x^{2} + x + 1
+\end{aligned}
+$$
+
+where $$G(x)$$ is the generator polynomial, $$M(x)$$ the frame content of $$k$$ bits and $$L(x)$$ the all-ones polynomial of degree 31 that presets the register. Any single-bit error, and any burst up to 32 bits, changes the remainder: the ETTP discards the frame and counts it. Counter names follow RMON semantics<Cite id="rfc2819" />, as carried into OpenConfig's Ethernet counters — `in-crc-errors`, `in-undersize-frames`, `in-fragment-frames`, `in-oversize-frames`, `in-jabber-frames`<Cite id="openconfig-ethernet" />.
+
+<EthernetFrameLab />
+
+The preamble, the SFD and the 12-octet inter-packet gap are on the wire but not in the frame, which sets the packet-rate limits every router datasheet quotes:
+
+$$
+f_{\text{max}} = \frac{R}{8\,(F + 8 + 12)}, \qquad \frac{10\ \text{Gb/s}}{8 \cdot 84\ \text{octets}} \approx 14.88\ \text{Mframes/s}
+$$
+
+for minimum-size frames ($$F = 64$$). At 1518 octets the line is 98.7 % efficient; at 64 octets, only 76 %.
+
+### 6.3 What the ETTP hands upward
+
+A frame that survives the ETTP has a valid FCS and a legal size; nothing more has been decided about it. Its VLAN tags have not been read, its service is unknown, and the ETTP neither knows nor cares. That handoff — to the **logical port** that decides which tag protocol identifiers (`0x8100`, `0x88A8`, `0x9100`) it accepts, and to the **classifiers** that pick frames out of the stream — is where Part II begins<Cite id="ciena-mef-yang" />.
+
+## 7. One frame, end to end
+
+<FlowDiagram
+  title="Ingress: from photons to a frame at the logical port"
+  caption="The receive path through the objects covered in this article. Each step terminates or adapts one layer."
+  steps={[
+    { title: "Light at the LC port", detail: "XCVR: the pluggable is present, powered and in ModuleReady; DDM reports RX power." },
+    { title: "Coherent detection + DSP", detail: "PTP: the field is sampled, dispersion and polarization undone; pre-FEC BER and Q are measured against SD/SF." },
+    { title: "FEC decoding", detail: "PTP: CFEC/oFEC (line) or RS(544,514) (client) corrects the errors; the output is effectively error-free." },
+    { title: "PCS: block lock + descrambling", detail: "ETY → ETH adaptation: sync headers found, 64B/66B blocks descrambled, hi_ber monitored." },
+    { title: "MAC: SFD, FCS, size", detail: "ETTP: frames delineated and checked; bad ones counted and dropped." },
+    { title: "Logical port", detail: "Part II: TPIDs, MTU and CoS policy decide how the frame enters the service world.", tone: "success" },
+  ]}
+/>
+
+## 8. Outlook
+
+<CardGrid>
+<Card title="Part II — classifiers" icon="layers">Logical ports, TPIDs, 802.1Q and 802.1ad tags, and the classifiers that select a flow from the stream.</Card>
+<Card title="Part III — the VLAN" icon="network" tone="signal">Flow points and forwarding domains: push/pop transforms, learning, flooding and the VLAN service itself.</Card>
+<Card title="1.6T everywhere" icon="zap" tone="success">200 Gb/s lanes (P802.3dj) and 1600ZR move the PTP and ETTP to new rates — the object model stays the same.</Card>
+<Card title="Models as the interface" icon="cpu">OpenConfig 1.0 transceivers, TAPI 2.6 and vendor YANG make these objects scriptable: configuration and telemetry speak the same names.</Card>
+</CardGrid>
+
+<Quiz
+  question="A 10GBASE-LR link is up, the PTP shows no alarms, but in-crc-errors climbs slowly on the ETTP. Where is the problem most likely?"
+  options={["A fiber cut", "The forwarding domain", "A marginal physical BER below the hi_ber limit", "A misconfigured classifier"]}
+  answer={2}
+  explanation="A cut would raise LOS on the PTP and take everything down. Forwarding domains and classifiers act after the ETTP has already accepted a frame. Frames failing the FCS with the link up mean bits are arriving in error at a rate below the PCS hi_ber threshold (≈ 4·10⁻⁴): check the received power margin, connectors and the optic."
+/>
+
+<Quiz
+  question="A DP-16QAM module runs at 59.84375 GBd. What is its line rate?"
+  options={["239.375 Gb/s", "400 Gb/s", "478.75 Gb/s", "957.5 Gb/s"]}
+  answer={2}
+  explanation="R_line = 2 polarizations × log₂16 bits × 59.84375 GBd = 2 × 4 × 59.84375 = 478.75 Gb/s — the 400ZR line rate, ≈ 19.7 % above the 400GbE client."
+/>

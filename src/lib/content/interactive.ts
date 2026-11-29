@@ -14,6 +14,15 @@ export const INTERACTIVE_COMPONENTS = [
   "Fiber3D",
   "FlowDiagram",
   "OtnHierarchy",
+  "ObjectChain",
+  "Transceiver3D",
+  "DdmRegisterLab",
+  "CoherentModeExplorer",
+  "DualPolField3D",
+  "PtpConditionLab",
+  "PcsScramblerLab",
+  "EyeDiagramLab",
+  "EthernetFrameLab",
 ] as const;
 
 const PATTERN = new RegExp(`^\\s*<(?:${INTERACTIVE_COMPONENTS.join("|")})\\b`, "gm");

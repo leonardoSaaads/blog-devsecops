@@ -11,6 +11,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { createHighlighter, type BundledLanguage, type Highlighter } from "shiki";
 import { rehypeCollectHeadings, type TocItem } from "./plugins/rehype-collect-headings";
+import { rehypeFocusableMath } from "./plugins/rehype-focusable-math";
 import { codeMetaTransformer, parseCodeMeta } from "./plugins/shiki-meta";
 
 export const CODE_THEMES = { light: "github-light", dark: "github-dark-dimmed" } as const;
@@ -74,6 +75,7 @@ export const renderMdx = cache(async (source: string): Promise<RenderedMdx> => {
         },
       ],
       [rehypeKatex, { strict: "warn", trust: false, output: "htmlAndMathml" }],
+      rehypeFocusableMath,
       [
         rehypeShikiFromHighlighter,
         shiki,

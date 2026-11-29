@@ -4,7 +4,16 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import {
+  CoherentModeExplorer,
   ConstellationViewer,
+  DdmRegisterLab,
+  DualPolField3D,
+  EthernetFrameLab,
+  EyeDiagramLab,
+  ObjectChain,
+  PcsScramblerLab,
+  PtpConditionLab,
+  Transceiver3D,
   DwdmGridCalculator,
   Fiber3D,
   FiberBandsChart,
@@ -89,6 +98,16 @@ const baseComponents = {
   PermissionLab,
   QBerCalculator,
   SignalSimulator,
+  // "From Transceiver to VLAN"
+  CoherentModeExplorer,
+  DdmRegisterLab,
+  DualPolField3D,
+  EthernetFrameLab,
+  EyeDiagramLab,
+  ObjectChain,
+  PcsScramblerLab,
+  PtpConditionLab,
+  Transceiver3D,
 } satisfies MDXComponents;
 
 export const MDX_COMPONENT_NAMES = Object.keys(baseComponents);

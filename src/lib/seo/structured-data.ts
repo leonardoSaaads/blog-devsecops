@@ -2,6 +2,7 @@ import { CATEGORIES } from "@/lib/content/categories";
 import type { PostMeta } from "@/lib/content/posts";
 import { referenceToPlainText } from "@/lib/content/references";
 import { absoluteUrl, site } from "@/config/site";
+import { SERIES } from "@/lib/content/series";
 
 /** Serializes JSON-LD escaping `<` so it cannot break out of the `<script>` (XSS). */
 export function serializeJsonLd(data: unknown): string {
@@ -97,7 +98,17 @@ export function blogPostingJsonLd(post: PostMeta) {
     articleSection: CATEGORIES[post.category].label,
     timeRequired: `PT${post.readingMinutes}M`,
     isAccessibleForFree: true,
-    isPartOf: { "@id": WEBSITE_ID },
+    isPartOf: post.series
+      ? [
+          { "@id": WEBSITE_ID },
+          {
+            "@type": "CreativeWorkSeries",
+            name: SERIES[post.series.id].title,
+            description: SERIES[post.series.id].description,
+          },
+        ]
+      : { "@id": WEBSITE_ID },
+    ...(post.series ? { position: post.series.part } : {}),
     author: personJsonLd(),
     publisher: authorRef,
     citation: post.references.map((ref) => ({

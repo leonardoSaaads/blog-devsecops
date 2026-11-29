@@ -10,7 +10,7 @@ test.describe("reader journey", () => {
 
     await page.getByTestId("cta-blog").click();
     await expect(page).toHaveURL(/\/blog$/);
-    await expect(page.getByTestId("post-card")).toHaveCount(2);
+    await expect(page.getByTestId("post-card")).toHaveCount(3);
 
     await page.getByTestId("post-filter").fill("linux");
     await expect(page.getByTestId("post-card")).toHaveCount(1);
@@ -101,7 +101,7 @@ test.describe("reader journey", () => {
     await page.goto("/tags");
     await page.getByRole("link", { name: "See Telecommunications articles" }).click();
     await expect(page).toHaveURL(/\/blog\?area=telecommunications$/);
-    await expect(page.getByTestId("post-card")).toHaveCount(1);
+    await expect(page.getByTestId("post-card")).toHaveCount(2);
   });
 
   test("tags: from the article to the topic listing", async ({ page }) => {
@@ -176,6 +176,6 @@ test.describe("theme and search", () => {
     await page.getByTestId("search-input").fill("telecommunications");
     await page.getByRole("option", { name: /Area: Telecommunications/ }).click();
     await expect(page).toHaveURL(/\/blog\?area=telecommunications$/);
-    await expect(page.getByTestId("post-card")).toHaveCount(1);
+    await expect(page.getByTestId("post-card")).toHaveCount(2);
   });
 });

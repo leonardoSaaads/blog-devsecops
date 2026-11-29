@@ -21,7 +21,13 @@ test.describe("security and SEO", () => {
       if (message.type() === "error" || message.type() === "warning") problems.push(message.text());
     });
     page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
-    for (const path of ["/", "/blog/dwdm-introduction", "/blog/linux-fundamentals", "/tags"]) {
+    for (const path of [
+      "/",
+      "/blog/dwdm-introduction",
+      "/blog/linux-fundamentals",
+      "/blog/transceiver-to-vlan-1-xcvr-ptp-ettp",
+      "/tags",
+    ]) {
       await page.goto(path, { waitUntil: "networkidle" });
     }
     // The 3D fiber (three.js) only loads once on screen: scroll to it and wait for WebGL.
